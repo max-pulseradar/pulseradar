@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PulseRadar — Live Crypto Technical Analysis</title>
+<meta name="description" content="Multi-timeframe technical analysis for crypto traders. RSI, MACD, Bollinger Bands, EMA crossovers — live signals across 5 timeframes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-deep: #030712; --bg-mid: #071228; --bg-light: #0f2040;
+    --cyan: #67e8f9; --cyan-mid: #22d3ee; --cyan-dim: #0891b2;
+    --cyan-glow: rgba(103,232,249,0.25); --cyan-glow2: rgba(103,232,249,0.12);
+    --red: #fb7185; --text: #dce4f0; --text-dim: #3a5575; --text-mid: #5580a8;
+    --card: rgba(10,18,40,0.7); --card-border: rgba(103,232,249,0.08);
+    --font: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --mono: 'Space Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg-deep); color: var(--text); font-family: var(--font);
+    -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  }
+  ::selection { background: rgba(103,232,249,0.2); color: #fff; }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(103,232,249,0.15); border-radius: 3px; }
+
+  .noise { position: fixed; inset: 0; pointer-events: none; z-index: 9999; opacity: 0.025;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+  .orb { position: absolute; border-radius: 50%; filter: blur(80px); pointer-events: none; }
+  .orb-1 { width: 500px; height: 500px; background: radial-gradient(circle, rgba(103,232,249,0.08), transparent 70%); top: -100px; right: -100px; }
+  .orb-2 { width: 600px; height: 600px; background: radial-gradient(circle, rgba(34,211,238,0.05), transparent 70%); bottom: -200px; left: -150px; }
+  .orb-3 { width: 400px; height: 400px; background: radial-gradient(circle, rgba(103,232,249,0.06), transparent 70%); top: 50%; left: 50%; transform: translate(-50%,-50%); }
+
+  nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(3,7,18,0.85); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--card-border); }
+  .nav-inner { max-width: 1100px; margin: 0 auto; padding: 16px 28px; display: flex; align-items: center; justify-content: space-between; }
+  .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+  .logo-mark { width: 32px; height: 32px; border-radius: 9px;
+    background: linear-gradient(135deg, var(--cyan), var(--cyan-mid));
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 20px var(--cyan-glow); }
+  .logo-mark svg { width: 18px; height: 18px; }
+  .logo-text { font-size: 18px; font-weight: 800; color: var(--text); letter-spacing: -0.03em; }
+  .logo-text span { color: var(--cyan); }
+  .nav-links { display: flex; align-items: center; gap: 28px; }
+  .nav-links a { color: var(--text-mid); font-size: 14px; font-weight: 500; text-decoration: none; transition: color 0.2s; }
+  .nav-links a:hover { color: var(--cyan); }
+  .nav-cta { padding: 9px 20px; border-radius: 9px; border: 1px solid rgba(103,232,249,0.25);
+    background: rgba(103,232,249,0.08); color: var(--cyan); font-size: 13px; font-weight: 700;
+    text-decoration: none; transition: all 0.3s;
+    box-shadow: 0 0 16px rgba(103,232,249,0.08); }
+  .nav-cta:hover { background: rgba(103,232,249,0.15); box-shadow: 0 0 28px var(--cyan-glow); }
+
+  .hero { position: relative; max-width: 1100px; margin: 0 auto; padding: 140px 28px 80px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center; }
+  .hero-content { position: relative; z-index: 2; }
+  .hero-badge { display: inline-flex; align-items: center; gap: 7px; padding: 6px 14px 6px 8px;
+    border-radius: 100px; background: rgba(103,232,249,0.06); border: 1px solid rgba(103,232,249,0.12);
+    margin-bottom: 24px; }
+  .hero-badge-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--cyan);
+    box-shadow: 0 0 8px var(--cyan-glow); animation: pulse 2s ease infinite; }
+  @keyframes pulse { 0%,100% { opacity: 0.5; } 50% { opacity: 1; } }
+  .hero-badge-text { font-size: 12px; font-weight: 600; color: var(--cyan); letter-spacing: 0.04em; }
+  .hero h1 { font-size: clamp(36px, 5vw, 56px); font-weight: 800; line-height: 1.05;
+    letter-spacing: -0.04em; color: #edf2f8; margin-bottom: 20px; }
+  .hero h1 em { font-style: normal; color: var(--cyan);
+    text-shadow: 0 0 30px var(--cyan-glow), 0 0 60px rgba(103,232,249,0.1);
+    background: linear-gradient(135deg, #a5f3fc, #67e8f9, #22d3ee);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .hero-desc { font-size: 17px; line-height: 1.65; color: var(--text-mid); max-width: 460px; margin-bottom: 36px; font-weight: 400; }
+  .hero-actions { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .btn-primary { display: inline-flex; align-items: center; gap: 8px; padding: 14px 28px;
+    border-radius: 12px; border: none; font-family: var(--font);
+    background: linear-gradient(135deg, var(--cyan-mid), var(--cyan));
+    color: #030712; font-size: 15px; font-weight: 700; cursor: pointer;
+    box-shadow: 0 0 30px var(--cyan-glow), 0 4px 20px rgba(0,0,0,0.3);
+    transition: all 0.3s; text-decoration: none; }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 0 50px var(--cyan-glow), 0 8px 30px rgba(0,0,0,0.4); }
+  .btn-secondary { display: inline-flex; align-items: center; gap: 8px; padding: 14px 28px;
+    border-radius: 12px; border: 1px solid rgba(103,232,249,0.15);
+    background: rgba(103,232,249,0.04); color: var(--cyan); font-size: 15px; font-weight: 600;
+    cursor: pointer; font-family: var(--font); text-decoration: none; transition: all 0.3s; }
+  .btn-secondary:hover { background: rgba(103,232,249,0.08); border-color: rgba(103,232,249,0.3); }
+  .hero-stats { display: flex; gap: 32px; margin-top: 44px; padding-top: 28px; border-top: 1px solid rgba(103,232,249,0.06); }
+  .hero-stat-value { font-family: var(--mono); font-size: 24px; font-weight: 700; color: var(--cyan);
+    text-shadow: 0 0 12px var(--cyan-glow); }
+  .hero-stat-label { font-size: 12px; color: var(--text-dim); margin-top: 4px; font-weight: 500; }
+
+  .hero-visual { position: relative; z-index: 2; display: flex; justify-content: center; }
+  .phone-frame { width: 280px; height: 570px; border-radius: 36px; position: relative;
+    background: linear-gradient(160deg, #0c1a3a, #071228);
+    border: 2px solid rgba(103,232,249,0.12); overflow: hidden;
+    box-shadow: 0 40px 100px rgba(0,0,0,0.6), 0 0 40px var(--cyan-glow2), inset 0 1px 0 rgba(255,255,255,0.05); }
+  .phone-notch { position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+    width: 120px; height: 28px; background: #030712; border-radius: 0 0 18px 18px; z-index: 5; }
+  .phone-screen { padding: 40px 16px 16px; height: 100%; overflow: hidden; }
+  .mock-header-label { font-size: 7px; font-weight: 700; color: var(--cyan-dim); letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 4px; }
+  .mock-header-title { font-size: 18px; font-weight: 800; color: #dce4f0; margin-bottom: 14px; }
+  .mock-card { background: rgba(12,22,45,0.7); border-radius: 12px; padding: 11px 12px;
+    margin-bottom: 6px; border: 1px solid rgba(103,232,249,0.06);
+    display: flex; align-items: center; gap: 10px;
+    animation: mockFloat 6s ease-in-out infinite; }
+  .mock-card:nth-child(2) { animation-delay: -1s; }
+  .mock-card:nth-child(3) { animation-delay: -2s; }
+  .mock-card:nth-child(4) { animation-delay: -3s; }
+  @keyframes mockFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+  .mock-icon { width: 32px; height: 32px; border-radius: 9px; display: flex; align-items: center;
+    justify-content: center; font-size: 9px; font-weight: 800; color: #fff; flex-shrink: 0; }
+  .mock-name { font-size: 12px; font-weight: 700; color: #dce4f0; }
+  .mock-pair { font-size: 8px; color: #1e3555; font-weight: 600; margin-top: 1px; }
+  .mock-price { font-size: 12px; font-weight: 700; color: #dce4f0; text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .mock-change { font-size: 10px; font-weight: 700; text-align: right; margin-top: 1px; }
+  .mock-change.up { color: var(--cyan); }
+  .mock-change.down { color: var(--red); }
+  .mock-info { flex: 1; }
+
+  .features { max-width: 1100px; margin: 0 auto; padding: 100px 28px; }
+  .section-label { font-size: 11px; font-weight: 700; color: var(--cyan); letter-spacing: 0.16em;
+    text-transform: uppercase; text-align: center; margin-bottom: 12px;
+    text-shadow: 0 0 12px var(--cyan-glow); }
+  .section-title { font-size: clamp(28px, 4vw, 40px); font-weight: 800; text-align: center;
+    letter-spacing: -0.03em; color: #edf2f8; margin-bottom: 14px; }
+  .section-desc { font-size: 16px; color: var(--text-mid); text-align: center; max-width: 520px;
+    margin: 0 auto 56px; line-height: 1.6; }
+  .features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .feature-card { background: var(--card); border: 1px solid var(--card-border); border-radius: 16px;
+    padding: 30px 24px; transition: all 0.4s; position: relative; overflow: hidden; }
+  .feature-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--cyan-mid), transparent); opacity: 0; transition: opacity 0.4s; }
+  .feature-card:hover { border-color: rgba(103,232,249,0.15); transform: translateY(-4px);
+    box-shadow: 0 20px 50px rgba(0,0,0,0.3), 0 0 20px var(--cyan-glow2); }
+  .feature-card:hover::before { opacity: 1; }
+  .feature-icon { width: 44px; height: 44px; border-radius: 12px; display: flex;
+    align-items: center; justify-content: center; margin-bottom: 18px;
+    background: rgba(103,232,249,0.06); border: 1px solid rgba(103,232,249,0.08); }
+  .feature-icon svg { width: 22px; height: 22px; color: var(--cyan); }
+  .feature-title { font-size: 16px; font-weight: 700; color: #dce4f0; margin-bottom: 8px; }
+  .feature-desc { font-size: 13.5px; line-height: 1.6; color: var(--text-dim); }
+
+  .pricing { max-width: 1100px; margin: 0 auto; padding: 100px 28px; position: relative; }
+  .pricing-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; align-items: start; }
+  .price-card { background: var(--card); border: 1px solid var(--card-border); border-radius: 20px;
+    padding: 32px 28px; position: relative; transition: all 0.4s; }
+  .price-card:hover { transform: translateY(-4px); box-shadow: 0 20px 50px rgba(0,0,0,0.3); }
+  .price-card.featured { border-color: rgba(103,232,249,0.25);
+    box-shadow: 0 0 40px var(--cyan-glow2), 0 20px 60px rgba(0,0,0,0.4);
+    background: linear-gradient(170deg, rgba(10,18,40,0.9), rgba(7,18,40,0.95)); }
+  .price-popular { position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
+    padding: 5px 16px; border-radius: 100px; font-size: 11px; font-weight: 700;
+    background: linear-gradient(135deg, var(--cyan-mid), var(--cyan));
+    color: #030712; letter-spacing: 0.04em; box-shadow: 0 0 20px var(--cyan-glow); }
+  .price-name { font-size: 14px; font-weight: 700; color: var(--text-mid); letter-spacing: 0.06em;
+    text-transform: uppercase; margin-bottom: 16px; }
+  .price-amount { display: flex; align-items: baseline; gap: 4px; margin-bottom: 6px; }
+  .price-currency { font-size: 22px; font-weight: 700; color: var(--text-dim); }
+  .price-value { font-size: 48px; font-weight: 800; color: #edf2f8; letter-spacing: -0.04em; line-height: 1; }
+  .price-value.free { color: var(--cyan); text-shadow: 0 0 20px var(--cyan-glow); }
+  .price-period { font-size: 15px; color: var(--text-dim); font-weight: 500; }
+  .price-desc { font-size: 13.5px; color: var(--text-dim); line-height: 1.5; margin-bottom: 24px; padding-bottom: 24px; border-bottom: 1px solid rgba(103,232,249,0.06); }
+  .price-features { list-style: none; margin-bottom: 28px; }
+  .price-features li { display: flex; align-items: flex-start; gap: 10px; padding: 7px 0; font-size: 14px; color: var(--text-mid); }
+  .price-features li svg { width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px; }
+  .price-features li.disabled { color: var(--text-dim); opacity: 0.5; }
+  .price-btn { width: 100%; padding: 13px 0; border-radius: 11px; border: none; font-family: var(--font);
+    font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.3s; }
+  .price-btn.outline { background: rgba(103,232,249,0.06); border: 1px solid rgba(103,232,249,0.15); color: var(--cyan); }
+  .price-btn.outline:hover { background: rgba(103,232,249,0.12); }
+  .price-btn.filled { background: linear-gradient(135deg, var(--cyan-mid), var(--cyan)); color: #030712;
+    box-shadow: 0 0 24px var(--cyan-glow); }
+  .price-btn.filled:hover { box-shadow: 0 0 40px var(--cyan-glow); transform: translateY(-1px); }
+  .price-annual { text-align: center; margin-top: 10px; font-size: 12px; color: var(--text-dim); }
+  .price-annual span { color: var(--cyan); font-weight: 600; }
+
+  .cta { max-width: 1100px; margin: 0 auto; padding: 80px 28px 100px; }
+  .cta-box { position: relative; background: linear-gradient(160deg, rgba(10,18,40,0.8), rgba(7,18,40,0.6));
+    border: 1px solid rgba(103,232,249,0.12); border-radius: 24px;
+    padding: 60px 40px; text-align: center; overflow: hidden; }
+  .cta-box::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--cyan-mid), transparent); }
+  .cta-orb { position: absolute; width: 400px; height: 400px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(103,232,249,0.06), transparent 70%);
+    top: 50%; left: 50%; transform: translate(-50%,-50%); pointer-events: none; filter: blur(40px); }
+  .cta h2 { font-size: clamp(26px, 3.5vw, 38px); font-weight: 800; color: #edf2f8;
+    letter-spacing: -0.03em; margin-bottom: 12px; position: relative; z-index: 2; }
+  .cta p { font-size: 16px; color: var(--text-mid); margin-bottom: 32px; position: relative; z-index: 2; }
+  .cta p span { color: var(--cyan); font-weight: 600; }
+  .email-form { display: flex; gap: 10px; max-width: 460px; margin: 0 auto; position: relative; z-index: 2; }
+  .email-input { flex: 1; padding: 14px 18px; border-radius: 12px; border: 1px solid rgba(103,232,249,0.12);
+    background: rgba(3,7,18,0.6); color: var(--text); font-family: var(--font); font-size: 15px;
+    outline: none; transition: all 0.3s; }
+  .email-input::placeholder { color: var(--text-dim); }
+  .email-input:focus { border-color: rgba(103,232,249,0.35); box-shadow: 0 0 20px var(--cyan-glow2); }
+  .email-submit { padding: 14px 28px; border-radius: 12px; border: none;
+    background: linear-gradient(135deg, var(--cyan-mid), var(--cyan)); color: #030712;
+    font-family: var(--font); font-size: 15px; font-weight: 700; cursor: pointer;
+    box-shadow: 0 0 20px var(--cyan-glow); transition: all 0.3s; white-space: nowrap; }
+  .email-submit:hover { box-shadow: 0 0 40px var(--cyan-glow); transform: translateY(-1px); }
+  .cta-note { font-size: 12px; color: var(--text-dim); margin-top: 14px; position: relative; z-index: 2; }
+  .email-success { display: none; padding: 16px 24px; border-radius: 12px;
+    background: rgba(103,232,249,0.08); border: 1px solid rgba(103,232,249,0.2);
+    color: var(--cyan); font-size: 15px; font-weight: 600; max-width: 460px; margin: 0 auto; }
+
+  footer { max-width: 1100px; margin: 0 auto; padding: 0 28px 40px;
+    border-top: 1px solid rgba(103,232,249,0.06); padding-top: 28px;
+    display: flex; justify-content: space-between; align-items: center; }
+  .footer-left { font-size: 13px; color: var(--text-dim); }
+  .footer-right { display: flex; gap: 20px; }
+  .footer-right a { font-size: 13px; color: var(--text-dim); text-decoration: none; transition: color 0.2s; }
+  .footer-right a:hover { color: var(--cyan); }
+
+  .check-icon { color: var(--cyan); }
+  .x-icon { color: var(--text-dim); }
+
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: 1fr; text-align: center; padding-top: 120px; }
+    .hero-desc { margin: 0 auto 36px; }
+    .hero-actions { justify-content: center; }
+    .hero-stats { justify-content: center; }
+    .hero-visual { margin-top: 40px; }
+    .features-grid { grid-template-columns: 1fr; max-width: 400px; margin: 0 auto; }
+    .pricing-grid { grid-template-columns: 1fr; max-width: 400px; margin: 0 auto; }
+    .nav-links { display: none; }
+    .email-form { flex-direction: column; }
+    footer { flex-direction: column; gap: 16px; text-align: center; }
+  }
+</style>
+</head>
+<body>
+<div class="noise"></div>
+
+<nav>
+  <div class="nav-inner">
+    <a href="#" class="logo">
+      <div class="logo-mark">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M3 3v18h18" stroke="#030712" stroke-width="2.5" stroke-linecap="round"/><path d="M7 14l4-4 3 3 6-6" stroke="#030712" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="logo-text">Pulse<span>Radar</span></div>
+    </a>
+    <div class="nav-links">
+      <a href="#features">Features</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#early-access" class="nav-cta">Get Early Access</a>
+    </div>
+  </div>
+</nav>
+
+<section class="hero" style="position: relative;">
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="hero-content">
+    <div class="hero-badge">
+      <div class="hero-badge-dot"></div>
+      <span class="hero-badge-text">Launching Soon — Join the Waitlist</span>
+    </div>
+    <h1>Spot every move with <em>live signals</em></h1>
+    <p class="hero-desc">Multi-timeframe technical analysis for crypto. RSI, MACD, Bollinger Bands, EMA crossovers and more — scanning the market in real-time across 5 timeframes so you never miss a signal.</p>
+    <div class="hero-actions">
+      <a href="#early-access" class="btn-primary">
+        <span>Get Early Access</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <a href="#features" class="btn-secondary">See Features</a>
+    </div>
+    <div class="hero-stats">
+      <div><div class="hero-stat-value">6+</div><div class="hero-stat-label">Indicators</div></div>
+      <div><div class="hero-stat-value">5</div><div class="hero-stat-label">Timeframes</div></div>
+      <div><div class="hero-stat-value">50+</div><div class="hero-stat-label">Coins</div></div>
+    </div>
+  </div>
+  <div class="hero-visual">
+    <div class="phone-frame">
+      <div class="phone-notch"></div>
+      <div class="phone-screen">
+        <div class="mock-header-label">Multi-Timeframe Analysis</div>
+        <div class="mock-header-title">Markets</div>
+        <div class="mock-card">
+          <div class="mock-icon" style="background:linear-gradient(140deg,#f7931a,#c47415)">BTC</div>
+          <div class="mock-info"><div class="mock-name">Bitcoin</div><div class="mock-pair">BTC/USDT</div></div>
+          <div style="text-align:right"><div class="mock-price">$97,432</div><div class="mock-change up">+2.34%</div></div>
+        </div>
+        <div class="mock-card">
+          <div class="mock-icon" style="background:linear-gradient(140deg,#627eea,#3c5bd9)">ETH</div>
+          <div class="mock-info"><div class="mock-name">Ethereum</div><div class="mock-pair">ETH/USDT</div></div>
+          <div style="text-align:right"><div class="mock-price">$3,847</div><div class="mock-change down">-1.12%</div></div>
+        </div>
+        <div class="mock-card">
+          <div class="mock-icon" style="background:linear-gradient(140deg,#9945ff,#14f195)">SOL</div>
+          <div class="mock-info"><div class="mock-name">Solana</div><div class="mock-pair">SOL/USDT</div></div>
+          <div style="text-align:right"><div class="mock-price">$214.33</div><div class="mock-change up">+5.67%</div></div>
+        </div>
+        <div class="mock-card">
+          <div class="mock-icon" style="background:linear-gradient(140deg,#e84142,#c0292a)">AVAX</div>
+          <div class="mock-info"><div class="mock-name">Avalanche</div><div class="mock-pair">AVAX/USDT</div></div>
+          <div style="text-align:right"><div class="mock-price">$42.87</div><div class="mock-change up">+1.45%</div></div>
+        </div>
+        <div style="margin-top:10px; padding:10px 12px; border-radius:10px; background:rgba(103,232,249,0.05); border:1px solid rgba(103,232,249,0.08);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span style="font-size:10px; color:#5580a8; font-weight:600;">RSI (14)</span>
+            <span style="font-size:11px; font-weight:800; color:#67e8f9;">62.4</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span style="font-size:10px; color:#5580a8; font-weight:600;">MACD</span>
+            <span style="font-size:11px; font-weight:800; color:#67e8f9;">Bullish</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:10px; color:#5580a8; font-weight:600;">EMA 50/200</span>
+            <span style="font-size:11px; font-weight:800; color:#67e8f9;">Golden Cross</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="features" id="features" style="position: relative;">
+  <div class="orb orb-3"></div>
+  <div class="section-label">Features</div>
+  <h2 class="section-title">Your market radar</h2>
+  <p class="section-desc">Professional-grade technical analysis in your pocket. No noise, just signals.</p>
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M3 3v18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7 14l4-4 3 3 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="feature-title">6 Core Indicators</div>
+      <div class="feature-desc">RSI, MACD, EMA crossovers, Bollinger Bands, Volume analysis, and Stochastic — all calculated from live market data in real time.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="14" width="4" height="7" rx="1" stroke="currentColor" stroke-width="1.8"/><rect x="10" y="8" width="4" height="13" rx="1" stroke="currentColor" stroke-width="1.8"/><rect x="17" y="3" width="4" height="18" rx="1" stroke="currentColor" stroke-width="1.8"/></svg></div>
+      <div class="feature-title">5 Timeframes</div>
+      <div class="feature-desc">Analyse signals across 15m, 1h, 4h, daily, and weekly — see how short-term momentum aligns with long-term trends at a glance.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="feature-title">Live Data</div>
+      <div class="feature-desc">Powered by Binance market data. Prices, volumes, and candles update in real time — no stale signals, no lag.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2L2 7l10 5 10-5-10-5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M2 17l10 5 10-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 12l10 5 10-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="feature-title">TradingView Charts</div>
+      <div class="feature-desc">Full candlestick charts with EMA overlays, Bollinger Band visualisation, volume bars, and 7 chart timeframes from 1m to 1W.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="6" stroke="currentColor" stroke-width="1.8" opacity="0.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/><line x1="12" y1="2" x2="12" y2="5" stroke="currentColor" stroke-width="1.8"/><line x1="12" y1="8" x2="18" y2="5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+      <div class="feature-title">Signal Scoring</div>
+      <div class="feature-desc">Each coin gets a Buy/Hold/Sell score per timeframe. The visual score arc and heatmap let you compare momentum at a glance.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none"><rect x="5" y="2" width="14" height="20" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M12 18h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+      <div class="feature-title">iOS & Android</div>
+      <div class="feature-desc">Native mobile experience designed for one-handed use. Tap to expand, swipe between timeframes, instant access anywhere.</div>
+    </div>
+  </div>
+</section>
+
+<section class="pricing" id="pricing" style="position: relative;">
+  <div class="section-label">Pricing</div>
+  <h2 class="section-title">Simple, transparent plans</h2>
+  <p class="section-desc">Start free. Upgrade when you need more coins and deeper analysis.</p>
+  <div class="pricing-grid">
+    <div class="price-card">
+      <div class="price-name">Free</div>
+      <div class="price-amount"><span class="price-value free">£0</span></div>
+      <p class="price-desc">Get started with the basics. Perfect for tracking the top coins.</p>
+      <ul class="price-features">
+        <li><svg class="check-icon" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>3 coins (BTC, ETH + 1)</li>
+        <li><svg class="check-icon" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>1 timeframe (Daily)</li>
+        <li><svg class="check-icon" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>RSI & MACD indicators</li>
+        <li class="disabled"><svg class="x-icon" viewBox="0 0 24 24" fill="none"><path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>TradingView charts</li>
+        <li class="disabled"><svg class="x-icon" viewBox="0 0 24 24" fill="none"><path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Price alerts</li>
+      </ul>
+      <button class="price-btn outline" onclick="document.getElementById('early-access').scrollIntoView({behavior:'smooth'})">Join Waitlist — Free</button>
+    </div>
+    <div class="price-card featured">
+      <div class="price-popular">MOST POPULAR</div>
+      <div class="price-name">Pro</div>
+      <div class="price-amount"><span class="price-currency">£</span><span class="price-value">3.99</span><span class="price-period">/mo</span></div>
+      <p class="price-desc">Full analysis toolkit for active traders. Every signal, every timeframe.</p>
+      <ul class="price-features">
+        <li><svg class="check-icon" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>15 coins</li>
+        <li><svg class="check-icon" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>All 5 timeframes</li>
+        <li><svg class="check-icon" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>All 6 indicators</li>
+        <li><svg class="check-icon" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>TradingView charts</li>
+        <li class="disabled"><svg class="x-icon" viewBox="0 0 24 24" fill="none"><path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Price alerts & portfolio</li>
+      </ul>
+      <button class="price-btn filled" onclick="document.getElementById('early-access').scrollIntoView({behavior:'smooth'})">Join Waitlist — Pro</button>
+      <div class="price-annual">Annual plan: <span>£28.99/yr (save 40%)</span></div>
+    </div>
+    <div class="price-card">
+      <div class="price-name">Unlimited</div>
+      <div class="price-amount"><span class="price-currency">£</span><span class="price-value">7.99</span><span class="price-period">/mo</span></div>
+      <p class="price-desc">Everything, unlimited. For serious traders who want the full edge.</p>
+      <ul class="price-features">
+        <li><svg class="check-icon" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>50+ coins</li>
+        <li><svg class="check-icon" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>All timeframes</li>
+        <li><svg class="check-icon" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>All indicators</li>
+        <li><svg class="check-icon" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Price alerts & notifications</li>
+        <li><svg class="check-icon" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Portfolio tracking & CSV export</li>
+      </ul>
+      <button class="price-btn outline" onclick="document.getElementById('early-access').scrollIntoView({behavior:'smooth'})">Join Waitlist — Unlimited</button>
+      <div class="price-annual">Annual plan: <span>£56.99/yr (save 40%)</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="cta" id="early-access">
+  <div class="cta-box">
+    <div class="cta-orb"></div>
+    <h2>Get on the radar</h2>
+    <p>Join the waitlist for early access and <span>30 days free Pro</span> when we launch.</p>
+    <div class="email-form" id="emailForm">
+      <input type="email" class="email-input" id="emailInput" placeholder="you@email.com" required>
+      <button class="email-submit" id="emailBtn" onclick="handleSignup()">Get Early Access</button>
+    </div>
+    <div class="email-success" id="emailSuccess">✓ You're on the radar! We'll be in touch soon.</div>
+    <p class="cta-note">No spam. We'll only email you when we launch.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-left">© 2026 PulseRadar. All rights reserved.</div>
+  <div class="footer-right">
+    <a href="#">Privacy</a>
+    <a href="#">Terms</a>
+    <a href="#">Twitter</a>
+  </div>
+</footer>
+
+<script>
+function handleSignup() {
+  const input = document.getElementById('emailInput');
+  const form = document.getElementById('emailForm');
+  const success = document.getElementById('emailSuccess');
+  const email = input.value.trim();
+  if (!email || !email.includes('@') || !email.includes('.')) {
+    input.style.borderColor = '#fb7185';
+    input.style.boxShadow = '0 0 20px rgba(251,113,133,0.15)';
+    setTimeout(() => { input.style.borderColor = 'rgba(103,232,249,0.12)'; input.style.boxShadow = 'none'; }, 2000);
+    return;
+  }
+  console.log('PulseRadar waitlist signup:', email);
+  form.style.display = 'none';
+  success.style.display = 'block';
+}
+document.getElementById('emailInput').addEventListener('keypress', function(e) { if (e.key === 'Enter') handleSignup(); });
+</script>
+</body>
+</html>
